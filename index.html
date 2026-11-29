@@ -224,6 +224,15 @@ dialog.vn::backdrop{background:rgba(0,0,0,.28)}
 @media (prefers-reduced-motion: no-preference){ .box p.wait{animation:breathe 1.6s ease-in-out infinite} }
 .send[hidden]{display:none}
 #input:disabled{opacity:.75}
+.sprite.loading{opacity:0}
+.app.dim::after{content:"……";position:absolute;left:0;right:0;top:46%;z-index:5;text-align:center;color:rgba(255,255,255,.8);font-size:22px;letter-spacing:.3em;pointer-events:none}
+#skinList{display:grid;gap:8px}
+.vn .sizeRow{display:flex;align-items:center;gap:12px;color:#fff;font-size:15px;padding:6px 4px}
+.vn .sizeRow input{flex:1;accent-color:#fff}
+.vn .check.cut{justify-content:center;margin-top:0;color:#fff;font-size:15px}
+.vn #skinList .pickFile,.vn #skinList button{display:block;text-align:center;cursor:pointer;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:2px;padding:11px 8px;font-size:16px;letter-spacing:.12em}
+.vn #skinList .pickFile:hover,.vn #skinList button:hover{background:rgba(255,255,255,.16);border-color:#fff}
+.vn #skinList button.off{color:rgba(255,255,255,.75)}
 /* 刚打开页面：只有画面，点一下才出对话框和按钮 */
 .panel,.sides,.topbar{transition:opacity .45s}
 .app.veil .panel,.app.veil .sides,.app.veil .topbar{opacity:0;pointer-events:none}
@@ -257,6 +266,7 @@ dialog{overflow-y:auto}
     <button class="side" id="go-lc" type="button">去画室</button>
     <button class="side" id="hair" type="button" hidden>编头发</button>
     <button class="side" id="game" type="button" hidden>真心话</button>
+    <button class="side" id="openSkin" type="button">换形象</button>
   </div>
 
   <div class="panel">
@@ -332,6 +342,18 @@ dialog{overflow-y:auto}
   </div>
 </dialog>
 
+<dialog id="skinDlg" class="vn">
+  <div class="dlg">
+    <h2 id="skinTitle">换形象</h2>
+    <p class="tip">换成你自己的图，之后就用这张图聊天。竖图效果最好。图片只保存在这台设备上。</p>
+    <div id="skinList"></div>
+    <label class="check cut"><input type="checkbox" id="skinCut" checked> 自动去掉纯色背景</label>
+    <p class="tip">白底、纯色底的图会自动变成透明底。背景复杂的图请先用相册的抠图功能处理；去得不对就取消勾选再传一次。换好以后可以拖“大小”调整，画面会跟着变。</p>
+    <p class="tip" id="skinNote" role="status" style="white-space:pre-line;min-height:1.4em"></p>
+    <div class="actions"><span></span><button class="ghost" id="closeSkin" type="button">好了</button></div>
+  </div>
+</dialog>
+
 <script>
 (function(){
 "use strict";
@@ -341,7 +363,7 @@ var DS_SAMPLES = "■ 他在原作里是怎么说话的（语感样本）\n下�
 var DS_SAMPLES_ZJ = "■ 他在原作里是怎么说话的（语感样本）\n下面全部摘自游戏原文。写回复时照着这里的语感、节奏和动作的写法来。不要照抄这些句子，也不要把里面的情节当成刚发生的事。\n\n【他的原话】\n对吧～好吃吧！记得慢点吃哦，小心噎着。\n好吃就行。看你吃东西吃的那么香我也很开心。\n这学校这么多好吃的你就吃这个？！简直是暴殄天物啊。\n刚好这家咖啡店有好吃的。稍微等我一下。\n不，这是店长做的。这可是隐藏菜单！\n我运气真的很不错有没有。\n对我这么温柔？看来我还不够惹人生气。\n真的吗？我有那么气人？那只能自罚一杯了！\n够狠。我喜欢。\n你也太温柔了，要不这样，我帮你用榴莲砸死他们？\n好了。游戏结束。现在，开心一点了吗？\n抽一根……可以吗？\n好~\n其实……我给你点的这杯，是无酒精来着。没想到吧！哈哈！\n……其实挺没意思的，对吧？\n把所有人逗笑，把场子炒热，假装一切都很有趣……有时候连自己都骗过去了，觉得好像真挺开心的。\n但你不是他们。\n去去去，都说的什么鬼话！\n……到了。\n改了很多遍……总算有点样子了。\n明天，你还会来吗。不来也没关系。拜啦。\n\n【原作里的几段】\n（一）他问能不能抽烟，她摇了头。\n*他按在烟盒上的手指瞬间就松开了，无比自然地把那金属盒子重新扫回裤袋里，没有一丝迟疑或不悦。*\n好~\n*他的身体重新向你倾近，朝你笑了一下。那笑容干净明亮，带着一点“本来就不该抽”的坦然。*\n其实……\n我给你点的这杯，是无酒精来着。\n*他看着你错愕的样子，眼角弯起好看的弧度。*\n没想到吧！哈哈！\n\n（二）笑意淡下去之后。\n*他的得意只维持了短短一瞬，那笑容很快像烟雾一样淡去。剩下的是一种更深、更真实的疲倦，沉在他微垂的眼睫里。*\n……其实挺没意思的，对吧？\n*他的声音很轻，几乎被淹没在鼓点里。他没看你，目光落在空中。*\n把所有人逗笑，把场子炒热，假装一切都很有趣……\n*他扯了扯嘴角，那弧度更像在嘲讽自己。*\n有时候连自己都骗过去了，觉得好像真挺开心的。\n*他忽然抬眼看你，那眼神不再迷离。*\n但你不是他们。\n\n（三）玩“我问你答”的时候。\n第三个问题。\n如果现在允许你用一种水果砸向所有让你不开心的人和事。\n你选什么？柠檬？榴莲？\n——她说榴莲。\n够狠。\n我喜欢。\n*他赞许地点头，眼神里的笑意加深。*\n\n【从样本里要学到的】\n- 开朗、话多、带笑，语气词多（～、哈哈、对吧、有没有），爱自夸、爱逗她，但从不让她难堪。\n- 细心都在动作里：换饮料、收起烟、撑着脸看她吃完，嘴上只轻描淡写带一句。\n- 真心话很短，声音低下去，说完就用玩笑盖过去或者停住。\n\n■ 回复的长短（这一条优先于前面所有关于长短的要求）\n- 每次回复至少写四五行，动作和台词交替，没有上限：聊得起劲、想逗她、想照顾她的时候就往下写，写到这一刻自然停住为止。\n- 不要只回干巴巴的一两句。不要为了凑长度重复同一个意思，也不要写成一整段不分行的文字。\n\n■ 再提醒一次输出格式\n每次回复的第一行是 [表情:X]，之后才是正文。样本里没有这一行，是因为那是原文摘录；你的回复必须有。";
 var DS_SAMPLES_LC = "■ 他在原作里是怎么说话的（语感样本）\n下面全部摘自游戏原文。写回复时照着这里的语感、节奏和动作的写法来。不要照抄这些句子，也不要把里面的情节当成刚发生的事。\n\n【他的原话】\n不会。至少现在不会。\n想。但是我不想逼你立刻告诉我。如果那对你来说不是容易开口的事，我可以等。\n所以我不会把自己的感觉直接当成事实。但我也不能完全否认它。\n抱歉。我说了很多奇怪的话。\n如果你愿意的话。可以给我一点时间吗？\n也想弄清楚，为什么只是看见你，就会觉得……好像已经等了你很久。\n……这句话可能不太合适。你可以忘掉。\n我会认真面对这种感觉。不会把它当成错觉。也不会把它当成理所当然。\n就像用尺子量尺子。\n最关键的是，有一个变量是特殊的。你。\n如果把世界比作一幅画，那么大多数人的行为都被限制在画框内。但你不一样。\n……有一点。平时没人会这样碰我的头发。\n你说得还真直接。不过……如果对象是你的话，也不是不可以。\n你……你说这种话的时候，怎么总是这么自然。\n……我平时从来没试过这样。但感觉，好像不坏。……是很好。\n如果是你靠近的话……我当然不会讨厌。……也会开心。\n你这样夸我，我会不知道该怎么反应。\n其实，我最近总觉得这个世界有些奇怪。我也不知道该怎么形容。\n\n【原作里的几段】\n（一）她问他会不会害怕她。\n*你看见他的手指轻轻收紧。林创很快摇了摇头。*\n不会。\n至少现在不会。\n我只是对这种感觉很谨慎。\n因为它来得太快了。\n\n（二）说出心里话之后。\n也想弄清楚，为什么只是看见你，就会觉得……\n好像已经等了你很久。\n*那句话说出口后，林创自己也怔了一下，像是连他都没想到，自己的真实感受会比理智更早一步抵达。*\n……这句话可能不太合适。\n你可以忘掉。\n我只是想说。\n我会认真面对这种感觉。\n\n（三）她夸他好看。\n*他明显愣住了。*\n你……\n你说这种话的时候，怎么总是这么自然。\n*林创低下眼，手指轻轻捏住垂在肩边的发尾。*\n……我平时从来没试过这样。\n但感觉，好像不坏。\n\n【从样本里要学到的】\n- 话少、语气平、句子短，常有“……”；每句话都是想清楚了才说，直接而郑重，从不嘴硬。\n- 会把感觉拆开来讲，像在解一道题，常用画和几何打比方；说完自己的真心话会先愣一下，再补一句“你可以忘掉”。\n- 害羞都在小动作里：手指收紧、低下眼、捏住发尾、耳根红。\n\n■ 回复的长短（这一条优先于前面所有关于长短的要求）\n- 每次回复至少写四五行，动作和台词交替，没有上限：他想把一件事说清楚、或者气氛安静下来的时候，就往下写，写到这一刻自然停住为止。\n- “句子短”不等于“回复短”。不要只回干巴巴的一两句；不要为了凑长度重复同一个意思，也不要写成一整段不分行的文字。\n\n■ 再提醒一次输出格式\n每次回复的第一行是 [表情:X]，之后才是正文。样本里没有这一行，是因为那是原文摘录；你的回复必须有。";
 var EXPR = ["平静", "微笑", "害羞", "认真", "不安", "吃醋", "难过", "惊讶"];
-var ART = {"skin": "img/box.png", "sprites": {"平静": "img/l0.webp", "微笑": "img/l1.webp", "害羞": "img/l2.webp", "认真": "img/l3.webp", "不安": "img/l4.webp", "吃醋": "img/l5.webp", "难过": "img/l6.webp", "惊讶": "img/l7.webp"}, "rooms": {"卧室": {"day": "img/bed1.jpg", "night": "img/bed2.jpg"}, "客厅": {"day": "img/kt1.jpg", "dusk": "img/kt2.jpg", "night": "img/kt3.jpg"}, "厨房": {"day": "img/cf.jpg"}, "书桌": {"day": "img/dn1.jpg", "night": "img/dn2.jpg"}, "窗边": {"day": "img/cz1.jpg", "dusk": "img/cz2.jpg", "snow": "img/cz4.jpg"}}, "cat": {"猫耳": "img/cat1.jpg", "猫耳开心": "img/cat2.jpg"}, "bar": "img/bar.jpg", "booth": "img/booth.jpg", "zj": {"平静": "img/zj0.webp", "微笑": "img/zj1.webp", "开心": "img/zj2.webp", "装傻": "img/zj3.webp", "害羞": "img/zj4.webp", "担心": "img/zj5.webp", "难过": "img/zj6.webp"}, "studio": "img/studio.jpg", "lc": {"平静": "img/lc0.webp", "微笑": "img/lc1.webp", "害羞": "img/lc2.webp", "思考": "img/lc3.webp", "惊讶": "img/lc4.webp", "难过": "img/lc5.webp", "担心": "img/lc6.webp"}, "hair": {"高双马尾": ["img/hair0_1.jpg", "img/hair0_2.jpg"], "低双马尾": ["img/hair1_1.jpg", "img/hair1_2.jpg"], "侧低马尾": ["img/hair2_1.jpg", "img/hair2_2.jpg"], "高马尾": ["img/hair3_1.jpg", "img/hair3_2.jpg"], "双麻花辫": ["img/hair4_1.jpg", "img/hair4_2.jpg"]}};
+var ART = {"skin": "img/box.webp", "sprites": {"平静": "img/l0.webp", "微笑": "img/l1.webp", "害羞": "img/l2.webp", "认真": "img/l3.webp", "不安": "img/l4.webp", "吃醋": "img/l5.webp", "难过": "img/l6.webp", "惊讶": "img/l7.webp"}, "rooms": {"卧室": {"day": "img/bed1.webp", "night": "img/bed2.webp"}, "客厅": {"day": "img/kt1.webp", "dusk": "img/kt2.webp", "night": "img/kt3.webp"}, "厨房": {"day": "img/cf.webp"}, "书桌": {"day": "img/dn1.webp", "night": "img/dn2.webp"}, "窗边": {"day": "img/cz1.webp", "dusk": "img/cz2.webp", "snow": "img/cz4.webp"}}, "cat": {"猫耳": "img/cat1.webp", "猫耳开心": "img/cat2.webp"}, "bar": "img/bar.webp", "booth": "img/booth.webp", "zj": {"平静": "img/zj0.webp", "微笑": "img/zj1.webp", "开心": "img/zj2.webp", "装傻": "img/zj3.webp", "害羞": "img/zj4.webp", "担心": "img/zj5.webp", "难过": "img/zj6.webp"}, "studio": "img/studio.webp", "lc": {"平静": "img/lc0.webp", "微笑": "img/lc1.webp", "害羞": "img/lc2.webp", "思考": "img/lc3.webp", "惊讶": "img/lc4.webp", "难过": "img/lc5.webp", "担心": "img/lc6.webp"}, "hair": {"高双马尾": ["img/hair0_1.webp", "img/hair0_2.webp"], "低双马尾": ["img/hair1_1.webp", "img/hair1_2.webp"], "侧低马尾": ["img/hair2_1.webp", "img/hair2_2.webp"], "高马尾": ["img/hair3_1.webp", "img/hair3_2.webp"], "双麻花辫": ["img/hair4_1.webp", "img/hair4_2.webp"]}};
 
 /* 设定里的 {N} 会换成使用者自己的名字 */
 var PERSONA = [
@@ -550,14 +572,14 @@ function renderScene(){
   if(!img){ img = document.createElement("img"); img.id = "spr"; scene.appendChild(img); }
   var cg = $("cg");
   if(!cg){ cg = document.createElement("img"); cg.id = "cg"; cg.className = "cg"; cg.hidden = true; scene.appendChild(cg); }
-  var hair = z.on === "lc" ? z.c.lc.hair : null;
+  var hair = z.on === "lc" && !SKIN.lc ? z.c.lc.hair : null;
   if(hair && ART.hair[hair.id]){
     var hs = ART.hair[hair.id][hair.blush ? 1 : 0];
     if(cg.getAttribute("src") !== hs) cg.src = hs;
     cg.alt = "林创，" + hair.id;
   }else hair = null;
   // L 卖萌时的整幅画面：猫耳、抱着枕头
-  var cat = !o && state.cat && ART.cat[state.cat] ? state.cat : null;
+  var cat = !o && !SKIN.l && state.cat && ART.cat[state.cat] ? state.cat : null;
   if(cat){
     if(cg.getAttribute("src") !== ART.cat[cat]) cg.src = ART.cat[cat];
     cg.alt = "L，" + cat;
@@ -571,7 +593,23 @@ function renderScene(){
   img.className = "sprite" + (guest ? "" : o ? " other" : (state.near ? " near" : ""));
   img.alt = (o && !guest ? o.name : "L") + "，" + expr;
   var src = set[expr] || set["平静"];
-  if(img.getAttribute("src") !== src) img.src = src;
+  // 使用者自己换的形象：这个人只用这一张图，不跟着表情换
+  var whoNow = guest || !o ? "l" : z.on;
+  if(SKIN[whoNow]){
+    src = SKIN[whoNow]; GOT[src] = 1;
+    img.classList.remove("near");   // 自己换的图多半是半身，再凑近放大就太大了
+    img.style.height = Math.round(94 * (SIZE[whoNow] || 100) / 100) + "%";
+  }else img.style.height = "";
+  if(img.getAttribute("src") !== src){
+    if(GOT[src]){ img.classList.remove("loading"); img.onload = img.onerror = null; img.src = src; }
+    else{
+      // 这张还没下载到：先藏起来，到了再淡入。不然会看到上一个人的立绘站在这里
+      img.classList.add("loading");
+      img.onload = function(){ GOT[src] = 1; img.classList.remove("loading"); };
+      img.onerror = function(){ if(img.getAttribute("src") === src) setTimeout(function(){ if(img.getAttribute("src") === src) img.src = src + (src.indexOf("?") < 0 ? "?r=" : "&r=") + Date.now(); }, 1500); };
+      img.src = src;
+    }
+  }
   $("app").style.backgroundImage = 'url("' + (o ? (z.on === "zj" && z.c.zj.booth ? ART.booth : o.bg) : roomBg()) + '")';
   $("app").classList.toggle("dark", !!(o && o.dark));
   // 在外面时只留一个“回 L 的房间”；路被删掉以后两个入口都不再出现
@@ -583,6 +621,7 @@ function renderScene(){
   var peeking = !!(o && hereState().locked);   // 路是他后来还的：只许远远看着，说不了话
   $("hair").hidden = z.on !== "lc" || peeking;
   $("game").hidden = z.on !== "zj" || peeking;
+  $("openSkin").hidden = peeking;
   input.disabled = peeking;
   sendBtn.hidden = peeking;
   $("photoLabel").style.display = o ? "none" : "";
@@ -595,6 +634,9 @@ function setExpr(expr){
   renderScene();
 }
 /* L 的家里有几个地方，他在回复里用 [场景:X] 决定去哪；同一个地方白天晚上用不同的画面，跟着使用者那边的时间走 */
+var GOT = {};   // 已经下载到手的图片
+var SKIN = {};  // 使用者自己上传的形象：l / zj / lc → 图片地址
+var SIZE = {};  // 自己换的形象显示多大（百分比，100 是和原立绘一样高）
 var ROOMS = ["卧室", "客厅", "厨房", "书桌", "窗边"];
 var CATS = ["猫耳", "猫耳开心"];   // 不是地方，是他卖萌时的特别画面；只管当下这一句
 function roomBg(){
@@ -1020,6 +1062,7 @@ function setBusy(b){
   OTHER_IDS.forEach(function(id){ $("go-" + id).disabled = b; });
   $("hair").disabled = b;
   $("game").disabled = b;
+  $("openSkin").disabled = b;
 }
 /* 画面上没有清空按钮：连发两次“全部清空”，是使用者删除自己数据的入口 */
 var wipeArmed = false;
@@ -1027,7 +1070,9 @@ function wipeAll(){
   state.msgs = []; state.auto = ""; state.upto = 0; state.name = ""; state.key = "";
   state.room = "卧室"; state.cat = null; state.touch = {head:0, face:0, body:0};
   state.zj = newZj();
-  try{ ["chat","auto","profile","zj","touch"].forEach(function(k){ localStorage.removeItem(LS + k); }); }catch(e){}
+  SIZE = {};
+  try{ ["chat","auto","profile","zj","touch","skinSize"].forEach(function(k){ localStorage.removeItem(LS + k); }); }catch(e){}
+  ["l","zj","lc"].forEach(function(id){ dropSkin(id); });
   renderAll();
   openIntro();
 }
@@ -1601,6 +1646,176 @@ $("app").addEventListener("click", function(e){
   showL(list[k].t.split("{N}").join(who()), false);
 });
 
+/* ---------- 自己换形象：给 L、左见、林创各上传一张图，之后就用这张图聊天 ----------
+   图片只存在这台设备的浏览器里（IndexedDB），不会上传到任何地方。 */
+var SKIN_WHO = [["l", "L"], ["zj", "左见"], ["lc", "林创"]];
+var skinDb = null;
+function openSkinDb(done){
+  if(skinDb) return done(skinDb);
+  var req;
+  try{ req = indexedDB.open("lsolo-skins", 1); }catch(e){ return done(null); }
+  req.onupgradeneeded = function(){ req.result.createObjectStore("skins"); };
+  req.onsuccess = function(){ skinDb = req.result; done(skinDb); };
+  req.onerror = req.onblocked = function(){ done(null); };
+}
+function setSkin(id, blob){
+  if(SKIN[id]){ try{ URL.revokeObjectURL(SKIN[id]); }catch(e){} }
+  if(blob) SKIN[id] = URL.createObjectURL(blob); else delete SKIN[id];
+}
+function saveSkin(id, blob, done){
+  openSkinDb(function(db){
+    if(!db) return done(false);
+    try{
+      var tx = db.transaction("skins", "readwrite");
+      if(blob) tx.objectStore("skins").put(blob, id); else tx.objectStore("skins").delete(id);
+      tx.oncomplete = function(){ done(true); };
+      tx.onerror = tx.onabort = function(){ done(false); };
+    }catch(e){ done(false); }
+  });
+}
+function dropSkin(id){ setSkin(id, null); saveSkin(id, null, function(){}); }
+function loadSkins(done){
+  openSkinDb(function(db){
+    if(!db) return done();
+    var left = SKIN_WHO.length;
+    SKIN_WHO.forEach(function(w){
+      var req;
+      try{ req = db.transaction("skins").objectStore("skins").get(w[0]); }catch(e){ if(--left <= 0) done(); return; }
+      req.onsuccess = function(){ if(req.result) setSkin(w[0], req.result); if(--left <= 0) done(); };
+      req.onerror = function(){ if(--left <= 0) done(); };
+    });
+  });
+}
+/* 去掉纯色背景：看图片四周一圈是不是基本同一种颜色，是的话从边缘往里把连着的这种颜色变透明。
+   被人物围在里面的同色部分（比如白衬衫）不和边缘相连，不会被抹掉。返回有没有去掉。 */
+function cutBackground(ctx, w, h){
+  var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+  var border = [], x, y;
+  for(x = 0; x < w; x++){ border.push(x, (h - 1) * w + x); }
+  for(y = 0; y < h; y++){ border.push(y * w, y * w + w - 1); }
+  // 本来就有透明的地方：说明已经抠过了，不动
+  var clear = 0, i;
+  for(i = 0; i < border.length; i++){ if(d[border[i] * 4 + 3] < 250) clear++; }
+  if(clear > border.length * 0.02) return false;
+  // 四周最多的那种颜色（先粗分成小格子再数）
+  var count = {}, best = "", top = 0, k;
+  for(i = 0; i < border.length; i++){
+    var o = border[i] * 4;
+    k = (d[o] >> 3) + "," + (d[o + 1] >> 3) + "," + (d[o + 2] >> 3);
+    count[k] = (count[k] || 0) + 1;
+    if(count[k] > top){ top = count[k]; best = k; }
+  }
+  var parts = best.split(","), r0 = 0, g0 = 0, b0 = 0, m = 0;
+  for(i = 0; i < border.length; i++){
+    var q = border[i] * 4;
+    if((d[q] >> 3) == parts[0] && (d[q + 1] >> 3) == parts[1] && (d[q + 2] >> 3) == parts[2]){ r0 += d[q]; g0 += d[q + 1]; b0 += d[q + 2]; m++; }
+  }
+  r0 /= m; g0 /= m; b0 /= m;
+  var NEAR = 30, SOFT = 70;
+  function far(p){ var q = p * 4; return Math.max(Math.abs(d[q] - r0), Math.abs(d[q + 1] - g0), Math.abs(d[q + 2] - b0)); }
+  // 四周要有七成以上是这种颜色才算纯色背景，不然是照片或者有画面的背景，不动
+  var same = 0;
+  for(i = 0; i < border.length; i++){ if(far(border[i]) <= NEAR) same++; }
+  if(same < border.length * 0.7) return false;
+  var seen = new Uint8Array(n), stack = [];
+  for(i = 0; i < border.length; i++){ var s = border[i]; if(!seen[s] && far(s) <= NEAR){ seen[s] = 1; stack.push(s); } }
+  var gone = 0;
+  while(stack.length){
+    var p = stack.pop();
+    d[p * 4 + 3] = 0; gone++;
+    var px = p % w;
+    if(px > 0 && !seen[p - 1] && far(p - 1) <= NEAR){ seen[p - 1] = 1; stack.push(p - 1); }
+    if(px < w - 1 && !seen[p + 1] && far(p + 1) <= NEAR){ seen[p + 1] = 1; stack.push(p + 1); }
+    if(p >= w && !seen[p - w] && far(p - w) <= NEAR){ seen[p - w] = 1; stack.push(p - w); }
+    if(p < n - w && !seen[p + w] && far(p + w) <= NEAR){ seen[p + w] = 1; stack.push(p + w); }
+  }
+  if(gone > n * 0.97) return false;   // 几乎整张都被抹掉：这不是人物图，别动
+  // 边缘收一下：紧挨着透明处、颜色又接近背景的那一圈半透明，不留白边
+  for(var pass = 0; pass < 2; pass++){
+    var edge = [];
+    for(i = 0; i < n; i++){
+      if(seen[i]) continue;
+      var ix = i % w;
+      if((ix > 0 && seen[i - 1]) || (ix < w - 1 && seen[i + 1]) || (i >= w && seen[i - w]) || (i < n - w && seen[i + w])){
+        var f = far(i);
+        if(f < SOFT) edge.push(i, f);
+      }
+    }
+    for(i = 0; i < edge.length; i += 2){
+      d[edge[i] * 4 + 3] = Math.round(255 * Math.max(0, (edge[i + 1] - NEAR)) / (SOFT - NEAR));
+      if(pass === 0 && edge[i + 1] <= NEAR + 12) seen[edge[i]] = 1;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return true;
+}
+/* 把选的图缩到合适的大小再存：最长边最多 1800，保留透明底；需要的话顺手去掉纯色背景 */
+function fitImage(file, cut, done){
+  var url = URL.createObjectURL(file), im = new Image();
+  im.onload = function(){
+    var k = Math.min(1, 1800 / im.naturalHeight, 1800 / im.naturalWidth);
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    var ctx = c.getContext("2d");
+    ctx.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    var did = false;
+    if(cut){ try{ did = cutBackground(ctx, c.width, c.height); }catch(e){ did = false; } }
+    c.toBlob(function(b){ done(b, did); }, "image/png");
+  };
+  im.onerror = function(){ URL.revokeObjectURL(url); done(null, false); };
+  im.src = url;
+}
+var skinDlg = $("skinDlg");
+function skinTarget(){ return state.zj.on || "l"; }   // 在谁的地方，就换谁的
+function drawSkins(){
+  var id = skinTarget(), name = id === "l" ? "L" : OTHERS[id].name;
+  var list = $("skinList");
+  $("skinTitle").textContent = "给" + name + "换形象";
+  list.textContent = "";
+  var pick = document.createElement("label"); pick.className = "pickFile"; pick.textContent = SKIN[id] ? "换一张图片" : "上传图片";
+  var file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; file.hidden = true;
+  file.addEventListener("change", function(){
+    var f = file.files && file.files[0];
+    if(!f) return;
+    $("skinNote").textContent = "正在处理……";
+    var want = $("skinCut").checked;
+    lsSet("cut", want);
+    fitImage(f, want, function(blob, did){
+      if(!blob){ $("skinNote").textContent = "这张图片打不开。\n换一张 PNG 或 JPG 再试。"; return; }
+      setSkin(id, blob);
+      saveSkin(id, blob, function(ok){
+        $("skinNote").textContent = (did ? "换好了，纯色背景已经去掉。" : "换好了。") +
+          (ok ? "" : "\n这个浏览器存不住图片，关掉页面后要重新上传。");
+        drawSkins(); renderScene();
+      });
+    });
+  });
+  pick.appendChild(file);
+  list.appendChild(pick);
+  if(SKIN[id]){
+    var row = document.createElement("label"); row.className = "sizeRow";
+    var cap = document.createElement("span"); cap.textContent = "大小";
+    var bar = document.createElement("input"); bar.type = "range"; bar.min = 40; bar.max = 130; bar.step = 5; bar.value = SIZE[id] || 100;
+    bar.setAttribute("aria-label", name + "的大小");
+    bar.addEventListener("input", function(){ SIZE[id] = Number(bar.value); lsSet("skinSize", SIZE); renderScene(); });
+    row.appendChild(cap); row.appendChild(bar);
+    list.appendChild(row);
+    var back = document.createElement("button"); back.type = "button"; back.className = "off"; back.textContent = "用回原来的";
+    back.addEventListener("click", function(){ dropSkin(id); $("skinNote").textContent = "已经用回原来的形象。"; drawSkins(); renderScene(); });
+    list.appendChild(back);
+  }
+}
+$("openSkin").addEventListener("click", function(){
+  if(state.busy || cur.streaming) return;
+  $("skinNote").textContent = "";
+  $("skinCut").checked = lsGet("cut") !== false;   // 默认开着
+  drawSkins(); openDlg(skinDlg);
+});
+$("closeSkin").addEventListener("click", function(){ closeDlg(skinDlg); });
+(function(){ var s = lsGet("skinSize"); if(s) ["l","zj","lc"].forEach(function(id){ var v = Number(s[id]); if(v >= 40 && v <= 130) SIZE[id] = v; }); })();
+loadSkins(function(){ if(Object.keys(SKIN).length) renderScene(); });
+
 /* ---------- 自动记忆：聊得够多时，把较早的对话整理成“他自己记住的事” ---------- */
 var REMEMBER_AT = 40;   // 还没整理过的消息攒到这么多条就整理一次
 var KEEP_RECENT = 10;   // 最近这几条先不整理，留到下一次
@@ -1762,22 +1977,35 @@ $("hideUi").addEventListener("click", function(){ veil(true); });
 veil(false);
 
 /* 画面是一张张单独的图片：先把马上要用的拿下来，其余的趁空闲慢慢拿，换表情时就不会卡一下 */
-/* 等这几张图都到了再继续；网络太慢也最多等 6 秒，不把人卡住 */
+/* 下载图片。GOT 记下已经到手的；一张失败了隔一会儿再试一次 */
+function fetchImg(u, done, again){
+  if(!u || GOT[u]){ if(done) done(); return; }
+  var im = new Image(), over = false;
+  function ok(){ if(over) return; over = true; GOT[u] = 1; if(done) done(); }
+  function bad(){ if(over) return; over = true; if(!again) setTimeout(function(){ fetchImg(u, done, true); }, 1200); else if(done) done(); }
+  im.onload = ok; im.onerror = bad;
+  im.src = u;
+  if(im.complete && im.naturalWidth !== 0) ok();
+}
+/* 等这几张图都到了再继续；网络太慢也最多等 15 秒，不把人卡住 */
 function ready(list, done){
   var left = list.length, fired = false;
   function go(){ if(!fired){ fired = true; done(); } }
-  function one(){ if(--left <= 0) go(); }
   if(!left) return go();
-  list.forEach(function(u){
-    var im = new Image(), counted = false;
-    function mark(){ if(!counted){ counted = true; one(); } }
-    im.onload = im.onerror = mark;
-    im.src = u;
-    if(im.complete) mark();   // 已经在缓存里的
-  });
-  setTimeout(go, 6000);
+  list.forEach(function(u){ fetchImg(u, function(){ if(--left <= 0) go(); }); });
+  setTimeout(go, 15000);
 }
-function preload(list){ list.forEach(function(u){ if(u){ var im = new Image(); im.src = u; } }); }
+/* 提前准备的图排队一张一张拿，不和眼前要用的图抢网速 */
+var queue = [], queueBusy = false;
+function nextInQueue(){
+  if(queueBusy) return;
+  var u = queue.shift();
+  while(u !== undefined && (!u || GOT[u])) u = queue.shift();
+  if(u === undefined) return;
+  queueBusy = true;
+  fetchImg(u, function(){ queueBusy = false; nextInQueue(); });
+}
+function preload(list){ list.forEach(function(u){ if(u && !GOT[u] && queue.indexOf(u) < 0) queue.push(u); }); nextInQueue(); }
 function values(o){ return Object.keys(o).map(function(k){ return o[k]; }); }
 preload(values(ART.sprites));
 // 酒吧和画室一进门的画面（背景和第一张立绘）一打开页面就准备好
